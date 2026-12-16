@@ -331,7 +331,7 @@ export function StickyNotesBoard({
             Sticky Notes &amp; Sketchpad
           </h1>
           <p className="mt-1 text-sm text-slate-400">
-            Write key formulas, pin study reminders, or draw quick diagrams—saved automatically in your browser.
+            Write key formulas, pin exam reminders, or draw quick diagrams—saved automatically in your browser.
           </p>
         </div>
 
@@ -431,7 +431,7 @@ export function StickyNotesBoard({
           </h2>
           <p className="mt-1 max-w-md text-xs sm:text-sm text-slate-400">
             {notes.length === 0
-              ? 'Create a sticky note to jot down key formulas, revision checklists, or hand-drawn diagrams.'
+              ? 'Create a sticky note to jot down key formulas, exam checklists, or hand-drawn diagrams.'
               : 'Try clearing your search or switching subject filters.'}
           </p>
           <button

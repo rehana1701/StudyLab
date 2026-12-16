@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react';
 
-export type NavSection = 'overview' | 'history' | 'timer' | 'alarms' | 'notes';
+export type NavSection = 'overview' | 'history' | 'timer' | 'exams' | 'alarms' | 'notes';
 
 interface HeaderProps {
   activeSection: NavSection;
@@ -12,6 +12,7 @@ const NAV_ITEMS: Array<{ id: NavSection; label: string }> = [
   { id: 'overview', label: 'Overview' },
   { id: 'history', label: 'Session Log' },
   { id: 'timer', label: 'Focus Timer' },
+  { id: 'exams', label: 'Exams' },
   { id: 'alarms', label: 'Alarms' },
   { id: 'notes', label: 'Notes' },
 ];
@@ -23,7 +24,7 @@ export function Header({
 }: HeaderProps) {
   return (
     <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#090E1A]/85 backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-8 px-4 py-3.5 sm:px-6">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-4 py-3.5 sm:px-6">
         {/* Zone 1: Brand logo + wordmark */}
         <a
           href="#overview"
@@ -46,7 +47,7 @@ export function Header({
         {/* Zone 2: Concise single-line text nav links */}
         <nav
           aria-label="Primary Navigation"
-          className="hidden md:flex items-center gap-6 text-sm font-medium"
+          className="hidden md:flex items-center gap-5 lg:gap-6 text-sm font-medium"
         >
           {NAV_ITEMS.map((item) => {
             const isActive = activeSection === item.id;

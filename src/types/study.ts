@@ -10,6 +10,13 @@ export interface StudySession {
   createdAt: number;
 }
 
+export interface ExamItem {
+  id: string;
+  subject: string;
+  title: string;
+  date: string; // YYYY-MM-DD (future or today)
+}
+
 export interface StudyAlarm {
   id: string;
   subject: string;
@@ -42,7 +49,7 @@ export interface DailyActivity {
 export interface SmartAlert {
   id: string;
   severity: 'warning' | 'info' | 'success' | 'danger';
-  category: 'inactivity' | 'goal' | 'confidence' | 'streak' | 'alarm';
+  category: 'inactivity' | 'goal' | 'confidence' | 'streak' | 'exam' | 'alarm';
   message: string;
   detail: string;
 }

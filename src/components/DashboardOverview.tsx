@@ -120,6 +120,17 @@ export function DashboardOverview({
         Icon: AlarmClock,
       };
     }
+    if (category === 'exam') {
+      return {
+        container:
+          severity === 'warning'
+            ? 'border-amber-400/30 bg-amber-500/[0.07]'
+            : 'border-sky-400/25 bg-sky-500/[0.06]',
+        iconColor: severity === 'warning' ? 'text-amber-300' : 'text-sky-300',
+        label: 'Exam countdown',
+        Icon: CalendarClock,
+      };
+    }
     switch (severity) {
       case 'warning':
         return {

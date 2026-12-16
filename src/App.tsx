@@ -7,6 +7,7 @@ import {
   Snowflake,
 } from 'lucide-react';
 import { DashboardOverview } from './components/DashboardOverview';
+import { ExamCountdown } from './components/ExamCountdown';
 import { FocusModePage } from './components/FocusModePage';
 import { FocusTimer } from './components/FocusTimer';
 import { Header, NavSection } from './components/Header';
@@ -17,6 +18,7 @@ import { StudyAlarms } from './components/StudyAlarms';
 import { WinterAtmosphere } from './components/WinterAtmosphere';
 import {
   ConfidenceRating,
+  ExamItem,
   FilterState,
   FocusApp,
   FocusSettings,
@@ -27,10 +29,12 @@ import {
   StudySession,
 } from './types/study';
 import {
+  createSampleExams,
   createSampleSessions,
   DEFAULT_WEEKLY_GOAL_HOURS,
   loadAlarms,
   loadCursorGlowEnabled,
+  loadExams,
   loadFocusApps,
   loadFocusSettings,
   loadNotes,
@@ -39,6 +43,7 @@ import {
   loadWeeklyGoal,
   saveAlarms,
   saveCursorGlowEnabled,
+  saveExams,
   saveFocusApps,
   saveFocusSettings,
   saveNotes,
@@ -61,6 +66,7 @@ import {
 export default function App() {
   const [sessions, setSessions] = useState<StudySession[]>(() => loadSessions());
   const [weeklyGoalHours, setWeeklyGoalHours] = useState<number>(() => loadWeeklyGoal());
+  const [exams, setExams] = useState<ExamItem[]>(() => loadExams());
   const [alarms, setAlarms] = useState<StudyAlarm[]>(() => loadAlarms());
   const [ringingAlarm, setRingingAlarm] = useState<StudyAlarm | null>(null);
   const [notes, setNotes] = useState<StickyNote[]>(() => loadNotes());
@@ -103,6 +109,10 @@ export default function App() {
   }, [weeklyGoalHours]);
 
   useEffect(() => {
+    saveExams(exams);
+  }, [exams]);
+
+  useEffect(() => {
     saveAlarms(alarms);
   }, [alarms]);
 
@@ -133,6 +143,8 @@ export default function App() {
         setSessions(loadSessions());
       } else if (event.key === STORAGE_KEYS.GOAL) {
         setWeeklyGoalHours(loadWeeklyGoal());
+      } else if (event.key === STORAGE_KEYS.EXAMS) {
+        setExams(loadExams());
       } else if (event.key === STORAGE_KEYS.ALARMS) {
         setAlarms(loadAlarms());
       } else if (event.key === STORAGE_KEYS.FOCUS_APPS) {
@@ -179,9 +191,10 @@ export default function App() {
         weeklyMinutes,
         weeklyGoalHours,
         streak,
+        exams,
         alarms,
       }),
-    [sessions, subjectStats, weeklyMinutes, weeklyGoalHours, streak, alarms]
+    [sessions, subjectStats, weeklyMinutes, weeklyGoalHours, streak, exams, alarms]
   );
 
   // Check scheduled study session alarms every 2 seconds
@@ -298,10 +311,11 @@ export default function App() {
 
 
   const handleNavigate = (section: NavSection) => {
-    const wasNotes = activeSection === 'notes';
+    const wasDedicatedPage =
+      activeSection === 'notes' || activeSection === 'alarms';
     setActiveSection(section);
 
-    if (section === 'notes') {
+    if (section === 'notes' || section === 'alarms') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
@@ -313,7 +327,7 @@ export default function App() {
       }
     };
 
-    if (wasNotes) {
+    if (wasDedicatedPage) {
       window.setTimeout(scrollToTarget, 40);
     } else {
       scrollToTarget();
@@ -409,6 +423,26 @@ export default function App() {
       subject: prev.subject.toLowerCase() === subject.toLowerCase() ? 'ALL' : subject,
     }));
     handleNavigate('history');
+  };
+
+  const handleAddExam = (exam: Omit<ExamItem, 'id'>) => {
+    const newExam: ExamItem = {
+      ...exam,
+      id: `exam-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    };
+    setExams((prev) => {
+      const next = [...prev, newExam];
+      saveExams(next);
+      return next;
+    });
+  };
+
+  const handleDeleteExam = (id: string) => {
+    setExams((prev) => {
+      const next = prev.filter((e) => e.id !== id);
+      saveExams(next);
+      return next;
+    });
   };
 
   const handleAddAlarm = (alarm: Omit<StudyAlarm, 'id' | 'createdAt'>) => {
@@ -574,11 +608,14 @@ export default function App() {
 
   const handleResetSampleData = () => {
     const sampleSessions = createSampleSessions();
+    const sampleExams = createSampleExams();
 
     saveSessions(sampleSessions);
+    saveExams(sampleExams);
     saveWeeklyGoal(DEFAULT_WEEKLY_GOAL_HOURS);
 
     setSessions(sampleSessions);
+    setExams(sampleExams);
     setWeeklyGoalHours(DEFAULT_WEEKLY_GOAL_HOURS);
     setFilters({
       searchQuery: '',
@@ -642,6 +679,7 @@ export default function App() {
                   ['overview', 'Overview'],
                   ['history', 'Session Log'],
                   ['timer', 'Focus Timer'],
+                  ['exams', 'Exams'],
                   ['alarms', 'Alarms'],
                   ['notes', 'Notes'],
                 ] as const
@@ -669,6 +707,21 @@ export default function App() {
                   onCreateNote={handleCreateNote}
                   onUpdateNote={handleUpdateNote}
                   onDeleteNote={handleDeleteNote}
+                />
+              ) : activeSection === 'alarms' ? (
+                <StudyAlarms
+                  alarms={alarms}
+                  existingSubjects={existingSubjects}
+                  soundEnabled={focusSettings.soundEnabled}
+                  onToggleSound={() =>
+                    handleUpdateFocusSettings({
+                      soundEnabled: !focusSettings.soundEnabled,
+                    })
+                  }
+                  onAddAlarm={handleAddAlarm}
+                  onToggleAlarm={handleToggleAlarm}
+                  onDeleteAlarm={handleDeleteAlarm}
+                  onQuickLogSubject={(subj) => handleOpenNewSession(subj)}
                 />
               ) : (
                 <>
@@ -706,13 +759,11 @@ export default function App() {
                       }
                       onLogCompletedTimer={(subj, mins) => handleOpenNewSession(subj, mins)}
                     />
-                    <StudyAlarms
-                      alarms={alarms}
+                    <ExamCountdown
+                      exams={exams}
                       existingSubjects={existingSubjects}
-                      soundEnabled={focusSettings.soundEnabled}
-                      onAddAlarm={handleAddAlarm}
-                      onToggleAlarm={handleToggleAlarm}
-                      onDeleteAlarm={handleDeleteAlarm}
+                      onAddExam={handleAddExam}
+                      onDeleteExam={handleDeleteExam}
                       onQuickLogSubject={(subj) => handleOpenNewSession(subj)}
                     />
                   </div>
@@ -749,7 +800,7 @@ export default function App() {
             <footer className="border-t border-slate-800/80 bg-[#090E1A]/80">
               <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                 <p>
-                  StudyLab · All study logs, targets, alarms, and sticky notes are saved locally in your browser.
+                  StudyLab · All study logs, targets, exam dates, alarms, and sticky notes are saved locally in your browser.
                 </p>
                 <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
                   <button

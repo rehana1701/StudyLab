@@ -1,6 +1,7 @@
 import {
   ConfidenceRating,
   DailyActivity,
+  ExamItem,
   FilterState,
   SmartAlert,
   StudyAlarm,
@@ -81,6 +82,10 @@ export function diffDaysFromToday(dateStr: string): number {
   const todayUTC = parseStrictDateUTC(getTodayDateStr());
   if (entryUTC === null || todayUTC === null) return 9999;
   return Math.round((todayUTC - entryUTC) / 86_400_000);
+}
+
+export function daysUntilDate(dateStr: string): number {
+  return -diffDaysFromToday(dateStr);
 }
 
 /**
@@ -344,9 +349,10 @@ export function generateSmartAlerts(params: {
   weeklyMinutes: number;
   weeklyGoalHours: number;
   streak: number;
+  exams: ExamItem[];
   alarms: StudyAlarm[];
 }): SmartAlert[] {
-  const { sessions, subjectStats, weeklyMinutes, weeklyGoalHours, streak, alarms } = params;
+  const { sessions, subjectStats, weeklyMinutes, weeklyGoalHours, streak, exams, alarms } = params;
   const alerts: SmartAlert[] = [];
 
   if (sessions.length === 0) {
@@ -419,7 +425,30 @@ export function generateSmartAlerts(params: {
     });
   }
 
-  // 4. Next upcoming study session alarm (within 24 hours)
+  // 4. Upcoming exam countdown reminder (within 7 days)
+  const upcomingExams = exams
+    .map((exam) => ({ exam, daysLeft: daysUntilDate(exam.date) }))
+    .filter((item) => item.daysLeft >= 0 && item.daysLeft <= 7)
+    .sort((a, b) => a.daysLeft - b.daysLeft);
+
+  if (upcomingExams.length > 0) {
+    const next = upcomingExams[0];
+    const whenText =
+      next.daysLeft === 0
+        ? 'today'
+        : next.daysLeft === 1
+          ? 'tomorrow'
+          : `in ${next.daysLeft} days`;
+    alerts.push({
+      id: `exam-${next.exam.id}`,
+      severity: next.daysLeft <= 2 ? 'warning' : 'info',
+      category: 'exam',
+      message: `Upcoming exam: ${next.exam.subject} (${next.exam.title}) is ${whenText}.`,
+      detail: 'Prioritize targeted practice problems and timed recall before exam day.',
+    });
+  }
+
+  // 5. Next upcoming study session alarm (within 24 hours)
   const nowMs = Date.now();
   const upcomingAlarms = alarms
     .filter((alarm) => alarm.enabled)
@@ -450,7 +479,7 @@ export function generateSmartAlerts(params: {
     });
   }
 
-  // 5. Study streak encouragement
+  // 6. Study streak encouragement
   if (streak >= 3) {
     alerts.push({
       id: 'streak-active',

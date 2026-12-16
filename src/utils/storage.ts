@@ -1,4 +1,5 @@
 import {
+  ExamItem,
   FocusApp,
   FocusSettings,
   InstalledStudyApp,
@@ -11,6 +12,7 @@ import { getOffsetDateStr } from './studyCalculations';
 export const STORAGE_KEYS = {
   SESSIONS: 'studysprint_sessions_v1',
   GOAL: 'studysprint_weekly_goal_v1',
+  EXAMS: 'studysprint_exams_v1',
   ALARMS: 'studysprint_alarms_v1',
   ATMOSPHERE: 'studysprint_atmosphere_v1',
   SNOW: 'studysprint_snow_v1',
@@ -24,6 +26,7 @@ const NOTES_KEY = STORAGE_KEYS.NOTES;
 
 const SESSIONS_KEY = STORAGE_KEYS.SESSIONS;
 const GOAL_KEY = STORAGE_KEYS.GOAL;
+const EXAMS_KEY = STORAGE_KEYS.EXAMS;
 const ALARMS_KEY = STORAGE_KEYS.ALARMS;
 const ATMOSPHERE_KEY = STORAGE_KEYS.ATMOSPHERE;
 const SNOW_KEY = STORAGE_KEYS.SNOW;
@@ -220,6 +223,38 @@ function isValidSession(item: unknown): item is StudySession {
   );
 }
 
+export function createSampleExams(): ExamItem[] {
+  return [
+    {
+      id: 'exam-sample-1',
+      subject: 'History',
+      title: 'Modern World Midterm',
+      date: getOffsetDateStr(5),
+    },
+    {
+      id: 'exam-sample-2',
+      subject: 'Mathematics',
+      title: 'Calculus II Quiz',
+      date: getOffsetDateStr(11),
+    },
+  ];
+}
+
+function isValidExam(item: unknown): item is ExamItem {
+  if (!item || typeof item !== 'object') return false;
+  const candidate = item as Record<string, unknown>;
+  return (
+    typeof candidate.id === 'string' &&
+    candidate.id.length > 0 &&
+    typeof candidate.subject === 'string' &&
+    candidate.subject.trim().length > 0 &&
+    typeof candidate.title === 'string' &&
+    candidate.title.trim().length > 0 &&
+    typeof candidate.date === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(candidate.date)
+  );
+}
+
 function isValidAlarm(item: unknown): item is StudyAlarm {
   if (!item || typeof item !== 'object') return false;
   const candidate = item as Record<string, unknown>;
@@ -296,6 +331,30 @@ export function loadWeeklyGoal(): number {
 export function saveWeeklyGoal(hours: number): void {
   try {
     localStorage.setItem(GOAL_KEY, String(hours));
+  } catch {
+    // Ignore storage quota errors gracefully
+  }
+}
+
+export function loadExams(): ExamItem[] {
+  try {
+    const raw = localStorage.getItem(EXAMS_KEY);
+    if (raw === null) {
+      const seeded = createSampleExams();
+      localStorage.setItem(EXAMS_KEY, JSON.stringify(seeded));
+      return seeded;
+    }
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(isValidExam);
+  } catch {
+    return createSampleExams();
+  }
+}
+
+export function saveExams(exams: ExamItem[]): void {
+  try {
+    localStorage.setItem(EXAMS_KEY, JSON.stringify(exams));
   } catch {
     // Ignore storage quota errors gracefully
   }
