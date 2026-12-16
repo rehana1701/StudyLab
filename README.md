@@ -6,7 +6,7 @@
 
 A dark-themed personal study planner built to help students log daily study sessions, monitor progress towards a weekly study-hours goal, spot neglected or low-confidence subjects, jot and sketch sticky notes, and stay focused with smart alerts and a distraction-free Focus Mode.
 
-**Live Website:** [https://rstudylab.netlify.app/](https://rstudylab.netlify.app/)
+**Live Website**: [https://rehana1701.github.io/StudyLab/]([https://rehana1701.github.io/StudyLab/])
 
 ## Application Overview
 
@@ -39,7 +39,7 @@ StudyLab turns daily study logs into immediate, actionable insights with zero si
 
 ## Deploying to Netlify
 
-1. Connect this repository (`rehana1701/BUILD---Education`) to Netlify (or drag and drop the built `dist/` folder in Netlify).
+1. Connect this repository (`rehana1701/StudyLab`) to Netlify (or drag and drop the built `dist/` folder in Netlify).
 2. Use the following build settings if connecting via GitHub:
    - **Build command**: `npm install --legacy-peer-deps && npm run build`
    - **Publish directory**: `dist`
@@ -81,4 +81,5 @@ npm run build
 ## Author
 
 - **GitHub**: [@rehana1701](https://github.com/rehana1701)
-- **Live Site**: [https://rstudylab.netlify.app/](https://rstudylab.netlify.app/)
+- **Live Site link1**: [https://rehana1701.github.io/StudyLab/]([https://rehana1701.github.io/StudyLab/])
+- **Live Site link2**: [https://rstudylab.netlify.app/]([https://rstudylab.netlify.app/])
