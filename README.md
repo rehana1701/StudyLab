@@ -84,3 +84,4 @@ npm run build
 
 - **GitHub**: [@rehana1701](https://github.com/rehana1701)
 - **Live Site**: [https://rehana1701.github.io/StudyLab/](https://rehana1701.github.io/StudyLab/)
+- **Backup netlify link**: [https://https://rstudylab.netlify.app/](https://rstudylab.netlify.app/)
