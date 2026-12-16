@@ -6,7 +6,7 @@
 
 A dark-themed personal study planner built to help students log daily study sessions, monitor progress towards a weekly study-hours goal, spot neglected or low-confidence subjects, jot and sketch sticky notes, and stay focused with smart alerts and a distraction-free Focus Mode.
 
-**Live Website**: [https://rehana1701.github.io/StudyLab/]([https://rehana1701.github.io/StudyLab/])
+**Live Website:** [https://rehana1701.github.io/StudyLab/](https://rehana1701.github.io/StudyLab/)
 
 ## Application Overview
 
@@ -37,13 +37,15 @@ StudyLab turns daily study logs into immediate, actionable insights with zero si
 - **Smart Alerts (F6)**: Dynamic date- and goal-aware alerts for neglected subjects (3+ days without study), remaining hours towards the weekly target, low confidence subjects, upcoming exams, and active study streaks.
 - **Bonus Features**: Built-in **Focus Timer** (with Full Screen mode), Exam Countdown, Sticky Notes & Sketchpad (**Notes** tab with write/draw modes, straight-line tool, enlarged canvas, and PNG export), upgraded **Focus Mode** (full-screen mode, sprint timer, notification restrictions, App Settings with study app library add/remove, break & refocus reminders, and Focus Notes), and independent Snow & Cursor Glow footer toggles.
 
-## Deploying to Netlify
+## Deploying to GitHub Pages
 
-1. Connect this repository (`rehana1701/StudyLab`) to Netlify (or drag and drop the built `dist/` folder in Netlify).
-2. Use the following build settings if connecting via GitHub:
-   - **Build command**: `npm install --legacy-peer-deps && npm run build`
-   - **Publish directory**: `dist`
-3. The deployed site runs completely in the browser using `localStorage` with no login, backend, or API keys required.
+1. Make sure the repository (`rehana1701/StudyLab`) is **Public** under **Settings → General → Danger Zone**.
+2. Go to **Settings → Pages** and set **Source** to **GitHub Actions**.
+3. Every push to `main` automatically runs `.github/workflows/deploy.yml`:
+   - **Install dependencies**: `npm install --legacy-peer-deps`
+   - **Build command**: `npm run build`
+   - **Publish directory**: `./dist`
+4. Your live site is served at **[https://rehana1701.github.io/StudyLab/](https://rehana1701.github.io/StudyLab/)** and runs completely in the browser using `localStorage` with no login, backend, or API keys required.
 
 ## AI Tools, App Builders & Libraries Used
 
@@ -53,11 +55,11 @@ StudyLab turns daily study logs into immediate, actionable insights with zero si
 - **Styling & Typography**: Tailwind CSS v4 (`@tailwindcss/vite`), Google Fonts (`Outfit`, `Plus Jakarta Sans`, `JetBrains Mono`)
 - **Icons**: Lucide React (`lucide-react`)
 - **Browser Persistence**: `localStorage` (automatic local saving with cross-tab sync, no login required)
-- **Hosting**: Netlify ([https://rstudylab.netlify.app/](https://rstudylab.netlify.app/))
+- **Hosting**: GitHub Pages ([https://rehana1701.github.io/StudyLab/](https://rehana1701.github.io/StudyLab/))
 
 ## Running the Application Locally
 
-> **Tip:** You can also open the live app directly at **[https://rstudylab.netlify.app/](https://rstudylab.netlify.app/)** with no installation required.
+> **Tip:** You can also open the live app directly at **[https://rehana1701.github.io/StudyLab/](https://rehana1701.github.io/StudyLab/)** with no installation required.
 
 ### Prerequisites
 - Node.js 20+ (Node 22 LTS recommended)
@@ -65,8 +67,8 @@ StudyLab turns daily study logs into immediate, actionable insights with zero si
 ### Steps
 ```bash
 # 1. Clone the repository
-git clone https://github.com/rehana1701/BUILD---Education.git
-cd BUILD---Education
+git clone https://github.com/rehana1701/StudyLab.git
+cd StudyLab
 
 # 2. Install dependencies
 npm install --legacy-peer-deps
@@ -81,5 +83,4 @@ npm run build
 ## Author
 
 - **GitHub**: [@rehana1701](https://github.com/rehana1701)
-- **Live Site link1**: [https://rehana1701.github.io/StudyLab/]([https://rehana1701.github.io/StudyLab/])
-- **Live Site link2**: [https://rstudylab.netlify.app/]([https://rstudylab.netlify.app/])
+- **Live Site**: [https://rehana1701.github.io/StudyLab/](https://rehana1701.github.io/StudyLab/)
