@@ -23,10 +23,10 @@ StudyLab turns daily study logs into immediate, actionable insights with zero si
 ## Screenshots
 
 ### Weekly Overview, Smart Alerts & Charts
-![StudyLab Dashboard Overview](src/assets/images/dashboard_overview_preview_1796840341119.jpg)
+![StudyLab Dashboard Overview](public/assets/aistudio/Screenshot_2026-12-16_17.10.35_f629ce6b.png)
 
-### Saved Session History, Focus Timer, Exam Countdown & Focus Mode
-![StudyLab Session History and Focus Tools](src/assets/images/session_history_focus_preview_1796840342841.jpg)
+### Saved Session History, Focus Timer & Exam Countdown
+![StudyLab Session History and Focus Tools](public/assets/aistudio/Screenshot_2026-12-16_17.10.48_2a13a46f.png)
 
 ## Features
 
