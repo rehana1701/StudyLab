@@ -679,7 +679,6 @@ export default function App() {
                   ['overview', 'Overview'],
                   ['history', 'Session Log'],
                   ['timer', 'Focus Timer'],
-                  ['exams', 'Exams'],
                   ['alarms', 'Alarms'],
                   ['notes', 'Notes'],
                 ] as const
