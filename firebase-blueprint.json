@@ -1,0 +1,196 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Private student account profile storing display preferences and weekly study target.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the student.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Student display name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Student email address (private PII).",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "weeklyGoalHours": {
+          "type": "number",
+          "description": "Target study hours per week (0.5 to 168)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-update timestamp."
+        }
+      },
+      "required": ["uid", "displayName", "email", "weeklyGoalHours", "createdAt", "updatedAt"]
+    },
+    "StudySession": {
+      "title": "StudySession",
+      "description": "A logged study session belonging to a student.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owning student.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "description": "Study date formatted as YYYY-MM-DD.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "subject": {
+          "type": "string",
+          "description": "Subject studied.",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "minutes": {
+          "type": "number",
+          "description": "Positive minutes studied (1 to 1440)."
+        },
+        "confidence": {
+          "type": "number",
+          "description": "Confidence rating from 1 to 5."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional topic or revision notes.",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-update timestamp."
+        }
+      },
+      "required": ["ownerId", "date", "subject", "minutes", "confidence", "createdAt", "updatedAt"]
+    },
+    "ExamItem": {
+      "title": "ExamItem",
+      "description": "An upcoming exam countdown entry for a student.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owning student.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subject": {
+          "type": "string",
+          "description": "Exam subject name.",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "title": {
+          "type": "string",
+          "description": "Exam title.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "examDate": {
+          "type": "string",
+          "description": "Exam date formatted as YYYY-MM-DD.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["ownerId", "subject", "title", "examDate", "createdAt"]
+    },
+    "FocusApp": {
+      "title": "FocusApp",
+      "description": "A custom or approved study website in the student's Focus Mode list.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owning student.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "App display name.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "url": {
+          "type": "string",
+          "description": "Valid http/https URL.",
+          "minLength": 8,
+          "maxLength": 300,
+          "pattern": "^https?://.+"
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional app description.",
+          "maxLength": 80
+        },
+        "isDefault": {
+          "type": "boolean",
+          "description": "Whether this is a default app."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["ownerId", "name", "url", "isDefault", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Private student profile containing email, display name, and weekly study target."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/StudySession" },
+      "description": "Per-student study session logs."
+    },
+    "/users/{userId}/exams/{examId}": {
+      "schema": { "$ref": "#/entities/ExamItem" },
+      "description": "Per-student upcoming exam countdown items."
+    },
+    "/users/{userId}/focusApps/{appId}": {
+      "schema": { "$ref": "#/entities/FocusApp" },
+      "description": "Per-student approved Focus Mode study apps."
+    }
+  }
+}

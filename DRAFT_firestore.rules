@@ -1,0 +1,183 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Helpers ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function hasParentProfile(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // --- Validation Blueprints ---
+    function isValidStudentProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'weeklyGoalHours', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'weeklyGoalHours', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.weeklyGoalHours is number && data.weeklyGoalHours > 0 && data.weeklyGoalHours <= 168
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudySession(data, userId) {
+      return data.keys().hasAll(['ownerId', 'date', 'subject', 'minutes', 'confidence', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'date', 'subject', 'minutes', 'confidence', 'notes', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 50
+        && data.minutes is number && data.minutes > 0 && data.minutes <= 1440
+        && data.confidence is int && data.confidence >= 1 && data.confidence <= 5
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 120))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExamItem(data, userId) {
+      return data.keys().hasAll(['ownerId', 'subject', 'title', 'examDate', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'subject', 'title', 'examDate', 'createdAt'])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 50
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 60
+        && data.examDate is string && data.examDate.size() == 10 && data.examDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidFocusApp(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'url', 'isDefault', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'url', 'description', 'isDefault', 'createdAt'])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 40
+        && data.url is string && data.url.size() >= 8 && data.url.size() <= 300 && data.url.matches('^https?://.+')
+        && (!('description' in data) || (data.description is string && data.description.size() <= 80))
+        && data.isDefault is bool
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      // PII isolation: single-doc get for verified owner only; list strictly forbidden
+      allow get: if isVerifiedOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidStudentProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidStudentProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'weeklyGoalHours', 'updatedAt']);
+
+      allow delete: if false;
+
+      // Study Sessions Subcollection
+      match /sessions/{sessionId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(sessionId);
+        allow list: if isVerifiedOwner(userId) && isValidId(userId) && existing().ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(sessionId)
+          && isValidStudySession(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentProfile(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(sessionId)
+          && isValidStudySession(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['date', 'subject', 'minutes', 'confidence', 'notes', 'updatedAt'])
+          && hasParentProfile(userId);
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(sessionId);
+      }
+
+      // Exam Countdowns Subcollection
+      match /exams/{examId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(examId);
+        allow list: if isVerifiedOwner(userId) && isValidId(userId) && existing().ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(examId)
+          && isValidExamItem(incoming(), userId)
+          && incoming().createdAt == request.time
+          && hasParentProfile(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(examId)
+          && isValidExamItem(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['subject', 'title', 'examDate'])
+          && hasParentProfile(userId);
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(examId);
+      }
+
+      // Focus Mode Apps Subcollection
+      match /focusApps/{appId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(appId);
+        allow list: if isVerifiedOwner(userId) && isValidId(userId) && existing().ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(appId)
+          && isValidFocusApp(incoming(), userId)
+          && incoming().createdAt == request.time
+          && hasParentProfile(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(appId)
+          && isValidFocusApp(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'url', 'description', 'isDefault'])
+          && hasParentProfile(userId);
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(appId);
+      }
+    }
+  }
+}

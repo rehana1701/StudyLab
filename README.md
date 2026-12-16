@@ -1,11 +1,84 @@
-<div align="center">
+<p align="center">
+  <img src="public/assets/aistudio/image_7aa16626_1ce6da64.png" alt="StudyLab Logo" width="160" />
+</p>
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+# StudyLab — Smart Study Planner
 
-  <h1>Built with AI Studio</h2>
+A dark-themed personal study planner built to help students log daily study sessions, monitor progress towards a weekly study-hours goal, spot neglected or low-confidence subjects, jot and sketch sticky notes, and stay focused with smart alerts and a distraction-free Focus Mode.
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+**Live Website:** [https://rstudylab.netlify.app/](https://rstudylab.netlify.app/)
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Application Overview
 
-</div>
+StudyLab turns daily study logs into immediate, actionable insights with zero sign-up required:
+
+- **Rolling 7-Day Tracking**: Calculates weekly study hours across today and the 6 days prior, tracking progress against a customizable weekly target.
+- **Confidence & Subject Balance**: Visualizes time spent per subject alongside daily study rhythm and automatically flags the weakest subject based on recorded confidence ratings (1–5).
+- **Dynamic Smart Alerts**: Surfaces real-time reminders when a subject hasn't been studied for 3+ days, shows the remaining hours needed to hit the weekly target, highlights low-confidence subjects, and warns about upcoming exams.
+- **Sticky Notes & Sketchpad**: Dedicated **Notes** tab where students can pin color-coded sticky notes, write formulas, and draw diagrams using a pen, highlighter, straight-line tool, and eraser, with an enlarged drawing pad and PNG export.
+- **Distraction-Free Tools**: Includes a built-in **Focus Timer** with a Full Screen mode that logs elapsed minutes directly, an Exam Countdown tracker, and a full-screen **Focus Mode** with sprint countdown/stopwatch timers, Do Not Disturb notification restrictions, App Settings (curated study apps directory with add/remove options + custom URLs), recurring break & refocus reminders, and synced in-focus notes.
+- **Works Immediately Without Login**: Opens straight into the planner with automatic browser persistence (`localStorage`) so study logs, weekly targets, exam countdowns, sticky notes, Focus settings, and Focus Mode apps stay saved across page refreshes and browser restarts.
+
+## Screenshots
+
+### Weekly Overview, Smart Alerts & Charts
+![StudyLab Dashboard Overview](src/assets/images/dashboard_overview_preview_1796840341119.jpg)
+
+### Saved Session History, Focus Timer, Exam Countdown & Focus Mode
+![StudyLab Session History and Focus Tools](src/assets/images/session_history_focus_preview_1796840342841.jpg)
+
+## Features
+
+- **Add Study Session (F1)**: Form with validation for date, subject, positive minutes studied, confidence rating (1–5), and optional topic notes. Rejects blank fields, non-positive or >24h durations, invalid calendar dates, and future dates.
+- **Saved History (F2)**: Newest-first session history saved locally in the browser (`localStorage`) so data remains after refreshing or reopening with no account required.
+- **Edit & Delete (F3)**: Edit or delete any saved record (with an Undo option) and immediately recalculate dashboard totals, charts, goal progress, and alerts.
+- **Filter & Search (F4)**: Filter records by search text, subject category, date range (From / To), or the last 7 days.
+- **Goal & Dashboard (F5)**: Editable weekly study-hours target, 7-day study total, weakest subject indicator, progress bar, Study Time per Subject chart, and 7-day Daily Rhythm chart.
+- **Smart Alerts (F6)**: Dynamic date- and goal-aware alerts for neglected subjects (3+ days without study), remaining hours towards the weekly target, low confidence subjects, upcoming exams, and active study streaks.
+- **Bonus Features**: Built-in **Focus Timer** (with Full Screen mode), Exam Countdown, Sticky Notes & Sketchpad (**Notes** tab with write/draw modes, straight-line tool, enlarged canvas, and PNG export), upgraded **Focus Mode** (full-screen mode, sprint timer, notification restrictions, App Settings with study app library add/remove, break & refocus reminders, and Focus Notes), and independent Snow & Cursor Glow footer toggles.
+
+## Deploying to Netlify
+
+1. Connect this repository (`rehana1701/BUILD---Education`) to Netlify (or drag and drop the built `dist/` folder in Netlify).
+2. Use the following build settings if connecting via GitHub:
+   - **Build command**: `npm install --legacy-peer-deps && npm run build`
+   - **Publish directory**: `dist`
+3. The deployed site runs completely in the browser using `localStorage` with no login, backend, or API keys required.
+
+## AI Tools, App Builders & Libraries Used
+
+- **AI Tool / App Builder**: Google AI Studio (Gemini)
+- **Frontend Framework**: React 19, TypeScript
+- **Build Tool**: Vite 8 (`@vitejs/plugin-react`)
+- **Styling & Typography**: Tailwind CSS v4 (`@tailwindcss/vite`), Google Fonts (`Outfit`, `Plus Jakarta Sans`, `JetBrains Mono`)
+- **Icons**: Lucide React (`lucide-react`)
+- **Browser Persistence**: `localStorage` (automatic local saving with cross-tab sync, no login required)
+- **Hosting**: Netlify ([https://rstudylab.netlify.app/](https://rstudylab.netlify.app/))
+
+## Running the Application Locally
+
+> **Tip:** You can also open the live app directly at **[https://rstudylab.netlify.app/](https://rstudylab.netlify.app/)** with no installation required.
+
+### Prerequisites
+- Node.js 20+ (Node 22 LTS recommended)
+
+### Steps
+```bash
+# 1. Clone the repository
+git clone https://github.com/rehana1701/BUILD---Education.git
+cd BUILD---Education
+
+# 2. Install dependencies
+npm install --legacy-peer-deps
+
+# 3. Start the development server (runs at http://localhost:3000)
+npm run dev
+
+# 4. Build for production (outputs to ./dist)
+npm run build
+```
+
+## Author
+
+- **GitHub**: [@rehana1701](https://github.com/rehana1701)
+- **Live Site**: [https://rstudylab.netlify.app/](https://rstudylab.netlify.app/)
