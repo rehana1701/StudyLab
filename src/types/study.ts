@@ -10,11 +10,16 @@ export interface StudySession {
   createdAt: number;
 }
 
-export interface ExamItem {
+export interface StudyAlarm {
   id: string;
   subject: string;
-  title: string;
-  examDate: string; // YYYY-MM-DD
+  label?: string;
+  date: string; // YYYY-MM-DD (local date)
+  time: string; // HH:MM (24h local time)
+  enabled: boolean;
+  repeatDaily?: boolean;
+  lastTriggeredKey?: string;
+  createdAt: number;
 }
 
 export interface SubjectStat {
@@ -37,7 +42,7 @@ export interface DailyActivity {
 export interface SmartAlert {
   id: string;
   severity: 'warning' | 'info' | 'success' | 'danger';
-  category: 'inactivity' | 'goal' | 'confidence' | 'streak' | 'exam';
+  category: 'inactivity' | 'goal' | 'confidence' | 'streak' | 'alarm';
   message: string;
   detail: string;
 }

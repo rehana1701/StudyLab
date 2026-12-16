@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react';
 
-export type NavSection = 'overview' | 'history' | 'timer' | 'exams' | 'notes';
+export type NavSection = 'overview' | 'history' | 'timer' | 'alarms' | 'notes';
 
 interface HeaderProps {
   activeSection: NavSection;
@@ -12,7 +12,7 @@ const NAV_ITEMS: Array<{ id: NavSection; label: string }> = [
   { id: 'overview', label: 'Overview' },
   { id: 'history', label: 'Session Log' },
   { id: 'timer', label: 'Focus Timer' },
-  { id: 'exams', label: 'Exams' },
+  { id: 'alarms', label: 'Alarms' },
   { id: 'notes', label: 'Notes' },
 ];
 

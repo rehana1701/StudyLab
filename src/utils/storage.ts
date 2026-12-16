@@ -1,9 +1,9 @@
 import {
-  ExamItem,
   FocusApp,
   FocusSettings,
   InstalledStudyApp,
   StickyNote,
+  StudyAlarm,
   StudySession,
 } from '../types/study';
 import { getOffsetDateStr } from './studyCalculations';
@@ -11,7 +11,7 @@ import { getOffsetDateStr } from './studyCalculations';
 export const STORAGE_KEYS = {
   SESSIONS: 'studysprint_sessions_v1',
   GOAL: 'studysprint_weekly_goal_v1',
-  EXAMS: 'studysprint_exams_v1',
+  ALARMS: 'studysprint_alarms_v1',
   ATMOSPHERE: 'studysprint_atmosphere_v1',
   SNOW: 'studysprint_snow_v1',
   CURSOR_GLOW: 'studysprint_cursor_glow_v1',
@@ -24,7 +24,7 @@ const NOTES_KEY = STORAGE_KEYS.NOTES;
 
 const SESSIONS_KEY = STORAGE_KEYS.SESSIONS;
 const GOAL_KEY = STORAGE_KEYS.GOAL;
-const EXAMS_KEY = STORAGE_KEYS.EXAMS;
+const ALARMS_KEY = STORAGE_KEYS.ALARMS;
 const ATMOSPHERE_KEY = STORAGE_KEYS.ATMOSPHERE;
 const SNOW_KEY = STORAGE_KEYS.SNOW;
 const CURSOR_GLOW_KEY = STORAGE_KEYS.CURSOR_GLOW;
@@ -200,23 +200,6 @@ export function createSampleSessions(): StudySession[] {
   ];
 }
 
-export function createSampleExams(): ExamItem[] {
-  return [
-    {
-      id: 'exam-1',
-      subject: 'Science',
-      title: 'Biochemistry Midterm',
-      examDate: getOffsetDateStr(9),
-    },
-    {
-      id: 'exam-2',
-      subject: 'History',
-      title: 'Modern World Essay Assessment',
-      examDate: getOffsetDateStr(16),
-    },
-  ];
-}
-
 function isValidSession(item: unknown): item is StudySession {
   if (!item || typeof item !== 'object') return false;
   const candidate = item as Record<string, unknown>;
@@ -237,7 +220,7 @@ function isValidSession(item: unknown): item is StudySession {
   );
 }
 
-function isValidExam(item: unknown): item is ExamItem {
+function isValidAlarm(item: unknown): item is StudyAlarm {
   if (!item || typeof item !== 'object') return false;
   const candidate = item as Record<string, unknown>;
   return (
@@ -245,10 +228,11 @@ function isValidExam(item: unknown): item is ExamItem {
     candidate.id.length > 0 &&
     typeof candidate.subject === 'string' &&
     candidate.subject.trim().length > 0 &&
-    typeof candidate.title === 'string' &&
-    candidate.title.trim().length > 0 &&
-    typeof candidate.examDate === 'string' &&
-    /^\d{4}-\d{2}-\d{2}$/.test(candidate.examDate)
+    typeof candidate.date === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(candidate.date) &&
+    typeof candidate.time === 'string' &&
+    /^\d{2}:\d{2}$/.test(candidate.time) &&
+    typeof candidate.enabled === 'boolean'
   );
 }
 
@@ -317,25 +301,27 @@ export function saveWeeklyGoal(hours: number): void {
   }
 }
 
-export function loadExams(): ExamItem[] {
+export function loadAlarms(): StudyAlarm[] {
   try {
-    const raw = localStorage.getItem(EXAMS_KEY);
+    const raw = localStorage.getItem(ALARMS_KEY);
     if (raw === null) {
-      const seeded = createSampleExams();
-      localStorage.setItem(EXAMS_KEY, JSON.stringify(seeded));
-      return seeded;
+      localStorage.setItem(ALARMS_KEY, JSON.stringify([]));
+      return [];
     }
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(isValidExam);
+    return parsed.filter(isValidAlarm).map((alarm) => ({
+      ...alarm,
+      createdAt: typeof alarm.createdAt === 'number' ? alarm.createdAt : Date.now(),
+    }));
   } catch {
-    return createSampleExams();
+    return [];
   }
 }
 
-export function saveExams(exams: ExamItem[]): void {
+export function saveAlarms(alarms: StudyAlarm[]): void {
   try {
-    localStorage.setItem(EXAMS_KEY, JSON.stringify(exams));
+    localStorage.setItem(ALARMS_KEY, JSON.stringify(alarms));
   } catch {
     // Ignore storage quota errors gracefully
   }

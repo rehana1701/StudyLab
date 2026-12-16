@@ -37,6 +37,7 @@ import {
   StickyNoteColor,
 } from '../types/study';
 import { INSTALLED_STUDY_APPS_CATALOG } from '../utils/storage';
+import { playGentleChime } from '../utils/sound';
 import { PRESET_SUBJECTS } from '../utils/studyCalculations';
 import { StickyNoteCanvas } from './StickyNoteCanvas';
 
@@ -170,36 +171,6 @@ function getHostname(url: string): string {
     return new URL(url).hostname.replace(/^www\./, '');
   } catch {
     return url;
-  }
-}
-
-function playGentleChime(enabled: boolean) {
-  if (!enabled || typeof window === 'undefined') return;
-  try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext })
-        .webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const now = ctx.currentTime;
-
-    const notes = [523.25, 659.25]; // C5 -> E5 soft chime
-    notes.forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now + idx * 0.14);
-      gain.gain.setValueAtTime(0.001, now + idx * 0.14);
-      gain.gain.exponentialRampToValueAtTime(0.08, now + idx * 0.14 + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.55);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + idx * 0.14);
-      osc.stop(now + idx * 0.14 + 0.6);
-    });
-  } catch {
-    // Ignore audio context restrictions gracefully
   }
 }
 

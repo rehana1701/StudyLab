@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Check,
   Maximize2,
@@ -6,11 +6,16 @@ import {
   Pause,
   Play,
   RotateCcw,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
+import { playGentleChime } from '../utils/sound';
 import { PRESET_SUBJECTS } from '../utils/studyCalculations';
 
 interface FocusTimerProps {
   existingSubjects: string[];
+  soundEnabled?: boolean;
+  onToggleSound?: () => void;
   onLogCompletedTimer: (subject: string, minutes: number) => void;
 }
 
@@ -18,6 +23,8 @@ const TIMER_PRESETS = [25, 45, 60];
 
 export function FocusTimer({
   existingSubjects,
+  soundEnabled = true,
+  onToggleSound,
   onLogCompletedTimer,
 }: FocusTimerProps) {
   const subjectOptions = Array.from(
@@ -30,6 +37,7 @@ export function FocusTimer({
   const [secondsRemaining, setSecondsRemaining] = useState(25 * 60);
   const [isRunning, setIsRunning] = useState(false);
   const [isFullscreenOverlay, setIsFullscreenOverlay] = useState(false);
+  const prevSecondsRemainingRef = useRef(secondsRemaining);
 
   useEffect(() => {
     if (!isRunning) return;
@@ -44,6 +52,13 @@ export function FocusTimer({
     }, 1000);
     return () => window.clearInterval(interval);
   }, [isRunning]);
+
+  useEffect(() => {
+    if (prevSecondsRemainingRef.current > 0 && secondsRemaining === 0) {
+      playGentleChime(soundEnabled);
+    }
+    prevSecondsRemainingRef.current = secondsRemaining;
+  }, [secondsRemaining, soundEnabled]);
 
   const handleExitFullscreen = useCallback(() => {
     setIsFullscreenOverlay(false);
@@ -175,6 +190,22 @@ export function FocusTimer({
                   </button>
                 ))}
               </div>
+
+              {onToggleSound && (
+                <button
+                  type="button"
+                  onClick={onToggleSound}
+                  aria-label={soundEnabled ? 'Mute timer chime' : 'Enable timer chime'}
+                  title={soundEnabled ? 'Chime: On' : 'Chime: Muted'}
+                  className="rounded-lg border border-slate-800 bg-slate-950 p-1.5 text-slate-300 transition-colors hover:border-sky-400/50 hover:text-sky-300 cursor-pointer shrink-0"
+                >
+                  {soundEnabled ? (
+                    <Volume2 className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
+                  ) : (
+                    <VolumeX className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+                  )}
+                </button>
+              )}
 
               <button
                 type="button"
@@ -324,6 +355,22 @@ export function FocusTimer({
                   </button>
                 ))}
               </div>
+
+              {onToggleSound && (
+                <button
+                  type="button"
+                  onClick={onToggleSound}
+                  aria-label={soundEnabled ? 'Mute timer chime' : 'Enable timer chime'}
+                  title={soundEnabled ? 'Chime: On' : 'Chime: Muted'}
+                  className="rounded-lg border border-slate-700 bg-slate-900 p-2 text-slate-200 transition-colors hover:border-sky-400/50 hover:text-sky-300 cursor-pointer shrink-0"
+                >
+                  {soundEnabled ? (
+                    <Volume2 className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
+                  ) : (
+                    <VolumeX className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+                  )}
+                </button>
+              )}
 
               <button
                 type="button"

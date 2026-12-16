@@ -1,39 +1,44 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Compass, MousePointer, RotateCcw, Snowflake } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlarmClock,
+  Compass,
+  MousePointer,
+  RotateCcw,
+  Snowflake,
+} from 'lucide-react';
 import { DashboardOverview } from './components/DashboardOverview';
-import { ExamCountdown } from './components/ExamCountdown';
 import { FocusModePage } from './components/FocusModePage';
 import { FocusTimer } from './components/FocusTimer';
 import { Header, NavSection } from './components/Header';
 import { SessionFormModal } from './components/SessionFormModal';
 import { SessionHistory } from './components/SessionHistory';
 import { StickyNotesBoard } from './components/StickyNotesBoard';
+import { StudyAlarms } from './components/StudyAlarms';
 import { WinterAtmosphere } from './components/WinterAtmosphere';
 import {
   ConfidenceRating,
-  ExamItem,
   FilterState,
   FocusApp,
   FocusSettings,
   NoteMode,
   StickyNote,
   StickyNoteColor,
+  StudyAlarm,
   StudySession,
 } from './types/study';
 import {
-  createSampleExams,
   createSampleSessions,
   DEFAULT_WEEKLY_GOAL_HOURS,
+  loadAlarms,
   loadCursorGlowEnabled,
-  loadExams,
   loadFocusApps,
   loadFocusSettings,
   loadNotes,
   loadSessions,
   loadSnowEnabled,
   loadWeeklyGoal,
+  saveAlarms,
   saveCursorGlowEnabled,
-  saveExams,
   saveFocusApps,
   saveFocusSettings,
   saveNotes,
@@ -42,18 +47,22 @@ import {
   saveWeeklyGoal,
   STORAGE_KEYS,
 } from './utils/storage';
+import { playAlarmRing, playGentleChime } from './utils/sound';
 import {
   computeDailyActivityLast7Days,
   computeStudyStreak,
   computeSubjectStats,
+  formatTime12h,
   generateSmartAlerts,
+  getTodayDateStr,
   isInLast7Days,
 } from './utils/studyCalculations';
 
 export default function App() {
   const [sessions, setSessions] = useState<StudySession[]>(() => loadSessions());
   const [weeklyGoalHours, setWeeklyGoalHours] = useState<number>(() => loadWeeklyGoal());
-  const [exams, setExams] = useState<ExamItem[]>(() => loadExams());
+  const [alarms, setAlarms] = useState<StudyAlarm[]>(() => loadAlarms());
+  const [ringingAlarm, setRingingAlarm] = useState<StudyAlarm | null>(null);
   const [notes, setNotes] = useState<StickyNote[]>(() => loadNotes());
   const [snowEnabled, setSnowEnabled] = useState<boolean>(() => loadSnowEnabled());
   const [cursorGlowEnabled, setCursorGlowEnabled] = useState<boolean>(() =>
@@ -94,8 +103,8 @@ export default function App() {
   }, [weeklyGoalHours]);
 
   useEffect(() => {
-    saveExams(exams);
-  }, [exams]);
+    saveAlarms(alarms);
+  }, [alarms]);
 
   useEffect(() => {
     saveFocusApps(focusApps);
@@ -124,8 +133,8 @@ export default function App() {
         setSessions(loadSessions());
       } else if (event.key === STORAGE_KEYS.GOAL) {
         setWeeklyGoalHours(loadWeeklyGoal());
-      } else if (event.key === STORAGE_KEYS.EXAMS) {
-        setExams(loadExams());
+      } else if (event.key === STORAGE_KEYS.ALARMS) {
+        setAlarms(loadAlarms());
       } else if (event.key === STORAGE_KEYS.FOCUS_APPS) {
         setFocusApps(loadFocusApps());
       } else if (event.key === STORAGE_KEYS.FOCUS_SETTINGS) {
@@ -170,10 +179,113 @@ export default function App() {
         weeklyMinutes,
         weeklyGoalHours,
         streak,
-        exams,
+        alarms,
       }),
-    [sessions, subjectStats, weeklyMinutes, weeklyGoalHours, streak, exams]
+    [sessions, subjectStats, weeklyMinutes, weeklyGoalHours, streak, alarms]
   );
+
+  // Check scheduled study session alarms every 2 seconds
+  useEffect(() => {
+    const checkAlarms = () => {
+      const now = new Date();
+      const nowMs = now.getTime();
+      const todayStr = getTodayDateStr();
+      const currentHHMM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const triggerKey = `${todayStr} ${currentHHMM}`;
+
+      let triggered: StudyAlarm | null = null;
+
+      setAlarms((prev) => {
+        let changed = false;
+        const next = prev.map((alarm) => {
+          if (!alarm.enabled || triggered) return alarm;
+          if (alarm.lastTriggeredKey === triggerKey) return alarm;
+
+          const targetDate = alarm.repeatDaily ? todayStr : alarm.date;
+          const [y, m, d] = targetDate.split('-').map(Number);
+          const [hh, mm] = alarm.time.split(':').map(Number);
+          const targetTs = new Date(y, m - 1, d, hh, mm, 0, 0).getTime();
+
+          if (nowMs >= targetTs && nowMs - targetTs <= 90_000) {
+            triggered = alarm;
+            changed = true;
+            return {
+              ...alarm,
+              lastTriggeredKey: triggerKey,
+              enabled: alarm.repeatDaily ? true : false,
+            };
+          }
+          return alarm;
+        });
+
+        if (changed) {
+          saveAlarms(next);
+          return next;
+        }
+        return prev;
+      });
+
+      if (triggered) {
+        const fired: StudyAlarm = triggered;
+        setRingingAlarm(fired);
+        playAlarmRing(focusSettings.soundEnabled);
+        if (
+          typeof window !== 'undefined' &&
+          'Notification' in window &&
+          Notification.permission === 'granted'
+        ) {
+          try {
+            new Notification(`Time to study ${fired.subject}`, {
+              body: fired.label
+                ? `${formatTime12h(fired.time)} · ${fired.label}`
+                : `Scheduled study session alarm (${formatTime12h(fired.time)})`,
+            });
+          } catch {
+            // Ignore restricted notification contexts
+          }
+        }
+      }
+    };
+
+    checkAlarms();
+    const id = window.setInterval(checkAlarms, 2000);
+    return () => window.clearInterval(id);
+  }, [focusSettings.soundEnabled]);
+
+  // Repeat alarm chime gently while alarm modal stays active
+  useEffect(() => {
+    if (!ringingAlarm || !focusSettings.soundEnabled) return;
+    const id = window.setInterval(() => {
+      playAlarmRing(true);
+    }, 4000);
+    return () => window.clearInterval(id);
+  }, [focusSettings.soundEnabled, ringingAlarm]);
+
+  // Play gentle chime only when new smart alerts appear after initial load
+  const prevAlertIdsRef = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const currentIds = new Set(alerts.map((a) => a.id));
+    if (prevAlertIdsRef.current === null) {
+      prevAlertIdsRef.current = currentIds;
+      return;
+    }
+
+    const hasNewAlert = alerts.some((a) => !prevAlertIdsRef.current!.has(a.id));
+    prevAlertIdsRef.current = currentIds;
+
+    if (
+      hasNewAlert &&
+      focusSettings.soundEnabled &&
+      !(isFocusMode && focusSettings.restrictNotifications)
+    ) {
+      playGentleChime(true);
+    }
+  }, [
+    alerts,
+    focusSettings.restrictNotifications,
+    focusSettings.soundEnabled,
+    isFocusMode,
+  ]);
 
   const existingSubjects = useMemo(() => {
     const map = new Map<string, string>();
@@ -299,24 +411,55 @@ export default function App() {
     handleNavigate('history');
   };
 
-  const handleAddExam = (exam: Omit<ExamItem, 'id'>) => {
-    const newExam: ExamItem = {
-      ...exam,
-      id: `exam-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+  const handleAddAlarm = (alarm: Omit<StudyAlarm, 'id' | 'createdAt'>) => {
+    const newAlarm: StudyAlarm = {
+      ...alarm,
+      id: `alarm-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      createdAt: Date.now(),
     };
-    setExams((prev) => {
-      const next = [...prev, newExam];
-      saveExams(next);
+    setAlarms((prev) => {
+      const next = [...prev, newAlarm];
+      saveAlarms(next);
       return next;
     });
   };
 
-  const handleDeleteExam = (id: string) => {
-    setExams((prev) => {
-      const next = prev.filter((e) => e.id !== id);
-      saveExams(next);
+  const handleToggleAlarm = (id: string) => {
+    setAlarms((prev) => {
+      const next = prev.map((a) =>
+        a.id === id ? { ...a, enabled: !a.enabled, lastTriggeredKey: undefined } : a
+      );
+      saveAlarms(next);
       return next;
     });
+  };
+
+  const handleDeleteAlarm = (id: string) => {
+    setAlarms((prev) => {
+      const next = prev.filter((a) => a.id !== id);
+      saveAlarms(next);
+      return next;
+    });
+  };
+
+  const handleSnoozeRingingAlarm = () => {
+    if (!ringingAlarm) return;
+    const snoozeTarget = new Date(Date.now() + 10 * 60_000);
+    const y = snoozeTarget.getFullYear();
+    const m = String(snoozeTarget.getMonth() + 1).padStart(2, '0');
+    const d = String(snoozeTarget.getDate()).padStart(2, '0');
+    const hh = String(snoozeTarget.getHours()).padStart(2, '0');
+    const mm = String(snoozeTarget.getMinutes()).padStart(2, '0');
+
+    handleAddAlarm({
+      subject: ringingAlarm.subject,
+      label: ringingAlarm.label ? `${ringingAlarm.label} (Snoozed)` : 'Snoozed session',
+      date: `${y}-${m}-${d}`,
+      time: `${hh}:${mm}`,
+      enabled: true,
+      repeatDaily: false,
+    });
+    setRingingAlarm(null);
   };
 
   const handleAddFocusApp = (app: Omit<FocusApp, 'id'> & { id?: string }) => {
@@ -431,14 +574,11 @@ export default function App() {
 
   const handleResetSampleData = () => {
     const sampleSessions = createSampleSessions();
-    const sampleExams = createSampleExams();
 
     saveSessions(sampleSessions);
-    saveExams(sampleExams);
     saveWeeklyGoal(DEFAULT_WEEKLY_GOAL_HOURS);
 
     setSessions(sampleSessions);
-    setExams(sampleExams);
     setWeeklyGoalHours(DEFAULT_WEEKLY_GOAL_HOURS);
     setFilters({
       searchQuery: '',
@@ -502,7 +642,7 @@ export default function App() {
                   ['overview', 'Overview'],
                   ['history', 'Session Log'],
                   ['timer', 'Focus Timer'],
-                  ['exams', 'Exams'],
+                  ['alarms', 'Alarms'],
                   ['notes', 'Notes'],
                 ] as const
               ).map(([id, label]) => (
@@ -558,13 +698,21 @@ export default function App() {
                   <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 items-stretch">
                     <FocusTimer
                       existingSubjects={existingSubjects}
+                      soundEnabled={focusSettings.soundEnabled}
+                      onToggleSound={() =>
+                        handleUpdateFocusSettings({
+                          soundEnabled: !focusSettings.soundEnabled,
+                        })
+                      }
                       onLogCompletedTimer={(subj, mins) => handleOpenNewSession(subj, mins)}
                     />
-                    <ExamCountdown
-                      exams={exams}
+                    <StudyAlarms
+                      alarms={alarms}
                       existingSubjects={existingSubjects}
-                      onAddExam={handleAddExam}
-                      onDeleteExam={handleDeleteExam}
+                      soundEnabled={focusSettings.soundEnabled}
+                      onAddAlarm={handleAddAlarm}
+                      onToggleAlarm={handleToggleAlarm}
+                      onDeleteAlarm={handleDeleteAlarm}
                       onQuickLogSubject={(subj) => handleOpenNewSession(subj)}
                     />
                   </div>
@@ -601,7 +749,7 @@ export default function App() {
             <footer className="border-t border-slate-800/80 bg-[#090E1A]/80">
               <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                 <p>
-                  StudyLab · All study logs, targets, exam dates, and sticky notes are saved locally in your browser.
+                  StudyLab · All study logs, targets, alarms, and sticky notes are saved locally in your browser.
                 </p>
                 <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
                   <button
@@ -650,6 +798,78 @@ export default function App() {
         onClose={() => setModalOpen(false)}
         onSave={handleSaveSession}
       />
+
+      {/* Ringing Study Alarm Modal */}
+      {ringingAlarm && (
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="ringing-alarm-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-sky-400/50 bg-[#0F172A] p-6 shadow-2xl space-y-5">
+            <div className="flex items-start gap-3.5">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-sky-400/40 bg-sky-400/15 text-sky-300 shrink-0">
+                <AlarmClock className="h-6 w-6" aria-hidden="true" />
+              </div>
+              <div>
+                <p className="font-mono text-xs font-semibold text-sky-300 tabular-nums">
+                  {formatTime12h(ringingAlarm.time)} · Study Alarm
+                </p>
+                <h2
+                  id="ringing-alarm-title"
+                  className="mt-0.5 font-display text-xl font-semibold text-slate-50"
+                >
+                  Time to study {ringingAlarm.subject}
+                </h2>
+                {ringingAlarm.label && (
+                  <p className="mt-1 text-xs sm:text-sm text-slate-300">
+                    {ringingAlarm.label}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setRingingAlarm(null);
+                  handleEnterFocusMode();
+                }}
+                className="flex-1 rounded-lg bg-sky-400 px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-950 hover:bg-sky-300 cursor-pointer whitespace-nowrap"
+              >
+                Start Focus Mode
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const subj = ringingAlarm.subject;
+                  setRingingAlarm(null);
+                  handleOpenNewSession(subj);
+                }}
+                className="rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-xs font-medium text-slate-200 hover:border-sky-400/50 hover:text-sky-300 cursor-pointer whitespace-nowrap"
+              >
+                Log Session
+              </button>
+              <button
+                type="button"
+                onClick={handleSnoozeRingingAlarm}
+                className="rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2.5 text-xs font-medium text-slate-300 hover:border-slate-700 cursor-pointer whitespace-nowrap"
+              >
+                Snooze 10m
+              </button>
+              <button
+                type="button"
+                onClick={() => setRingingAlarm(null)}
+                className="w-full rounded-lg border border-slate-800/80 py-2 text-xs font-medium text-slate-400 hover:text-slate-200 cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Undo Delete Toast (suppressed in Focus Mode when notification restrictions are enabled) */}
       {deletedBackup && !(isFocusMode && focusSettings.restrictNotifications) && (

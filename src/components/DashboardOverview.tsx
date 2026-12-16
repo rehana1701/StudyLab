@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  AlarmClock,
   AlertTriangle,
   ArrowRight,
   CalendarClock,
@@ -104,7 +105,21 @@ export function DashboardOverview({
     setGoalError(null);
   };
 
-  const getAlertVisuals = (severity: SmartAlert['severity']) => {
+  const getAlertVisuals = (
+    severity: SmartAlert['severity'],
+    category?: SmartAlert['category']
+  ) => {
+    if (category === 'alarm') {
+      return {
+        container:
+          severity === 'warning'
+            ? 'border-amber-400/30 bg-amber-500/[0.07]'
+            : 'border-sky-400/25 bg-sky-500/[0.06]',
+        iconColor: severity === 'warning' ? 'text-amber-300' : 'text-sky-300',
+        label: 'Study alarm',
+        Icon: AlarmClock,
+      };
+    }
     switch (severity) {
       case 'warning':
         return {
@@ -350,7 +365,7 @@ export function DashboardOverview({
 
         <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
           {alerts.map((alert) => {
-            const visual = getAlertVisuals(alert.severity);
+            const visual = getAlertVisuals(alert.severity, alert.category);
             const IconComponent = visual.Icon;
             const inactivityMatch =
               alert.category === 'inactivity'

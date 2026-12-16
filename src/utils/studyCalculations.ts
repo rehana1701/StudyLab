@@ -1,9 +1,9 @@
 import {
   ConfidenceRating,
   DailyActivity,
-  ExamItem,
   FilterState,
   SmartAlert,
+  StudyAlarm,
   StudySession,
   SubjectStat,
   ValidationResult,
@@ -300,15 +300,53 @@ export function computeStudyStreak(sessions: StudySession[]): number {
   return streak;
 }
 
+export function formatTime12h(time24: string): string {
+  const [hStr, mStr] = time24.split(':');
+  const h = Number(hStr);
+  const m = Number(mStr);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return time24;
+  const suffix = h >= 12 ? 'PM' : 'AM';
+  const hour12 = h % 12 === 0 ? 12 : h % 12;
+  return `${hour12}:${String(m).padStart(2, '0')} ${suffix}`;
+}
+
+export function getAlarmNextTimestamp(alarm: StudyAlarm, nowMs = Date.now()): number {
+  const [y, m, d] = alarm.date.split('-').map(Number);
+  const [hh, mm] = alarm.time.split(':').map(Number);
+  if (alarm.repeatDaily) {
+    const now = new Date(nowMs);
+    const todayTarget = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+      hh,
+      mm,
+      0,
+      0
+    ).getTime();
+    if (todayTarget >= nowMs - 30_000) return todayTarget;
+    return new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + 1,
+      hh,
+      mm,
+      0,
+      0
+    ).getTime();
+  }
+  return new Date(y, m - 1, d, hh, mm, 0, 0).getTime();
+}
+
 export function generateSmartAlerts(params: {
   sessions: StudySession[];
   subjectStats: SubjectStat[];
   weeklyMinutes: number;
   weeklyGoalHours: number;
   streak: number;
-  exams: ExamItem[];
+  alarms: StudyAlarm[];
 }): SmartAlert[] {
-  const { sessions, subjectStats, weeklyMinutes, weeklyGoalHours, streak, exams } = params;
+  const { sessions, subjectStats, weeklyMinutes, weeklyGoalHours, streak, alarms } = params;
   const alerts: SmartAlert[] = [];
 
   if (sessions.length === 0) {
@@ -381,29 +419,34 @@ export function generateSmartAlerts(params: {
     });
   }
 
-  // 4. Upcoming exam alert (within 14 days)
-  const upcomingExams = exams
-    .map((exam) => ({
-      exam,
-      daysUntil: -diffDaysFromToday(exam.examDate),
+  // 4. Next upcoming study session alarm (within 24 hours)
+  const nowMs = Date.now();
+  const upcomingAlarms = alarms
+    .filter((alarm) => alarm.enabled)
+    .map((alarm) => ({
+      alarm,
+      ts: getAlarmNextTimestamp(alarm, nowMs),
     }))
-    .filter((item) => item.daysUntil >= 0 && item.daysUntil <= 14)
-    .sort((a, b) => a.daysUntil - b.daysUntil);
+    .filter((item) => item.ts >= nowMs - 30_000 && item.ts - nowMs <= 86_400_000)
+    .sort((a, b) => a.ts - b.ts);
 
-  if (upcomingExams.length > 0) {
-    const nearest = upcomingExams[0];
-    const dayText =
-      nearest.daysUntil === 0
-        ? 'today'
-        : nearest.daysUntil === 1
-          ? 'tomorrow'
-          : `in ${nearest.daysUntil} days`;
+  if (upcomingAlarms.length > 0) {
+    const next = upcomingAlarms[0];
+    const minsUntil = Math.max(0, Math.round((next.ts - nowMs) / 60_000));
+    const whenText =
+      minsUntil === 0
+        ? 'right now'
+        : minsUntil < 60
+          ? `in ${minsUntil}m`
+          : `in ${formatMinutesAsHoursAndMinutes(minsUntil)}`;
     alerts.push({
-      id: `exam-${nearest.exam.id}`,
-      severity: nearest.daysUntil <= 3 ? 'danger' : 'warning',
-      category: 'exam',
-      message: `${nearest.exam.subject} (${nearest.exam.title}) is ${dayText}.`,
-      detail: 'Prioritize practice questions and active recall for this subject.',
+      id: `alarm-${next.alarm.id}-${next.alarm.time}`,
+      severity: minsUntil <= 15 ? 'warning' : 'info',
+      category: 'alarm',
+      message: `Next study alarm: ${next.alarm.subject} at ${formatTime12h(next.alarm.time)} (${whenText}).`,
+      detail: next.alarm.label
+        ? `${next.alarm.label} · Keep this tab open to hear your alarm ring.`
+        : 'Keep this tab open to hear your study session alarm ring.',
     });
   }
 
