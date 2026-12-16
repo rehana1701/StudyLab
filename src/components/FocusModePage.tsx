@@ -630,7 +630,7 @@ export function FocusModePage({
                   ? 'Do Not Disturb active: non-focus notifications suppressed'
                   : 'Notification restrictions paused'
               }
-              className={`hidden sm:inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 settings.restrictNotifications
                   ? 'border-sky-400/30 bg-sky-400/10 text-sky-300 hover:bg-sky-400/15'
                   : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:text-slate-200'
@@ -641,7 +641,10 @@ export function FocusModePage({
               ) : (
                 <Bell className="h-3.5 w-3.5" aria-hidden="true" />
               )}
-              <span>
+              <span className="sm:hidden">
+                {settings.restrictNotifications ? 'DND' : 'Alerts'}
+              </span>
+              <span className="hidden sm:inline">
                 {settings.restrictNotifications ? 'Notifications Restricted' : 'Alerts Open'}
               </span>
             </button>
@@ -1781,7 +1784,7 @@ export function FocusModePage({
                         Restrict Notifications (Do Not Disturb)
                       </h3>
                       <p className="mt-1 text-xs text-slate-400">
-                        Silences non-essential alerts, banners, and dashboard popups while you study in Focus Mode.
+                        Silences non-essential alerts, banners, and dashboard popups inside StudyLab on desktop and mobile. To mute notifications from other phone apps, also enable your device&apos;s Do Not Disturb mode.
                       </p>
                     </div>
                     <button
